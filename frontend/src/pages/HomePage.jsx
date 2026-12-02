@@ -188,7 +188,7 @@ export default function HomePage() {
             done={gates.postDone}
             icon="🏆"
             title="Posttest"
-            subtitle={gates.postDone ? 'Lihat hasilmu' : 'Terbuka setelah pretest dikumpulkan'}
+            subtitle={gates.postDone ? 'Lihat hasilmu' : 'Kerjakan setelah selesai belajar'}
           />
         </li>
       </ol>

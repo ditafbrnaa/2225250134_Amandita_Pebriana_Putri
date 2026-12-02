@@ -12,7 +12,17 @@ export default function UpdateBanner() {
     needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady, setOfflineReady],
     updateServiceWorker,
-  } = useRegisterSW();
+  } = useRegisterSW({
+    // Cek versi baru tiap kali aplikasi dibuka lagi (mis. dari latar belakang di HP) dan tiap 30 menit.
+    onRegisteredSW(_url, registration) {
+      if (!registration) return;
+      const check = () => {
+        if (navigator.onLine && document.visibilityState === 'visible') registration.update().catch(() => {});
+      };
+      document.addEventListener('visibilitychange', check);
+      setInterval(check, 30 * 60 * 1000);
+    },
+  });
 
   const show = !examActive && (needRefresh || offlineReady);
 

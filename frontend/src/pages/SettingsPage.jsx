@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppStore } from '@/store/useAppStore.js';
-import { backendEnabled, demoMode, flushQueue } from '@/services/api.js';
+import { backendEnabled, flushQueue } from '@/services/api.js';
 
 function Toggle({ checked, onChange, label, desc }) {
   return (
@@ -16,7 +16,7 @@ function Toggle({ checked, onChange, label, desc }) {
 }
 
 export default function SettingsPage() {
-  const { profile, settings, setSetting, unlockAll, setUnlockAll, resetAll, syncQueue } = useAppStore();
+  const { profile, settings, setSetting, resetAll, syncQueue } = useAppStore();
   const [confirmReset, setConfirmReset] = useState(false);
 
   return (
@@ -70,17 +70,6 @@ export default function SettingsPage() {
           <button type="button" className="btn btn-secondary" onClick={flushQueue}>
             Kirim sekarang
           </button>
-        </div>
-      )}
-
-      {demoMode && (
-        <div className="card border-2 border-dashed border-amber-300">
-          <Toggle
-            label="Buka posttest tanpa pretest (mode demo)"
-            desc="Hanya untuk uji coba/validasi ahli. Matikan saat penelitian."
-            checked={unlockAll}
-            onChange={setUnlockAll}
-          />
         </div>
       )}
 

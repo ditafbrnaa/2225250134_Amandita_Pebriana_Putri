@@ -24,13 +24,11 @@ export const useAppStore = create(
       // Asesmen dinamis (RMT): bantuan yang dibutuhkan per langkah. { [moduleId]: { [step]: { wrong, hints, solved } } }
       rmtLog: {},
       attempts: {}, // { pre: Attempt, post: Attempt }
-      unlockAll: false, // hanya untuk mode demo/uji coba
       syncQueue: [], // [{ id, method, path, body, dedupeKey }]
       examActive: false, // tidak dipersist
 
       setProfile: (profile) => set({ profile }),
       setSetting: (key, value) => set((s) => ({ settings: { ...s.settings, [key]: value } })),
-      setUnlockAll: (v) => set({ unlockAll: v }),
       setExamActive: (v) => set({ examActive: v }),
 
       setModuleStep: (moduleId, step) =>
@@ -89,7 +87,7 @@ export const useAppStore = create(
       dequeue: (id) => set((s) => ({ syncQueue: s.syncQueue.filter((j) => j.id !== id) })),
 
       resetAll: () =>
-        set({ profile: null, progress: {}, reflections: {}, rmtLog: {}, attempts: {}, syncQueue: [], unlockAll: false, examActive: false }),
+        set({ profile: null, progress: {}, reflections: {}, rmtLog: {}, attempts: {}, syncQueue: [], examActive: false }),
     }),
     {
       name: 'vennbuster-v1',
