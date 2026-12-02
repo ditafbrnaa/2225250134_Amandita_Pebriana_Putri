@@ -13,7 +13,6 @@ const LOCKED = {
   'no-backend': 'Kak Venn butuh server sekolah. Versi ini belum terhubung ke server.',
   'no-login': 'Masuk dulu dengan namamu supaya bisa belajar bersama Kak Venn.',
   exam: 'Kak Venn istirahat dulu selama kamu mengerjakan tes. Kerjakan tesnya sendiri, ya!',
-  'before-pretest': 'Kerjakan pretest dulu, ya. Setelah itu Kak Venn siap menemanimu berlatih.',
 };
 const HINT_LABEL = ['', 'Pertanyaan pemantik', 'Petunjuk strategi', 'Petunjuk langkah', 'Contoh soal serupa'];
 const START_MESSAGE = 'Aku siap mengerjakan soal ini. Bimbing aku, ya.';
@@ -80,9 +79,9 @@ function Bubble({ role, text }) {
 }
 
 export default function TutorPage() {
-  const { profile, attempts, examActive, unlockAll } = useAppStore();
+  const { profile, attempts, examActive } = useAppStore();
   const online = useOnline();
-  const access = tutorAccess({ backendEnabled, profile, attempts, examActive, unlockAll });
+  const access = tutorAccess({ backendEnabled, profile, attempts, examActive });
 
   const [problem, setProblem] = useState(null); // { id?, title, text }
   const [custom, setCustom] = useState('');

@@ -164,7 +164,7 @@ export default function HomePage() {
             done={gates.preDone}
             icon="📝"
             title="Pretest"
-            subtitle={gates.preDone ? 'Sudah dikerjakan' : 'Kerjakan dulu sebelum mulai belajar'}
+            subtitle={gates.preDone ? 'Sudah dikerjakan' : 'Disarankan dikerjakan sebelum belajar'}
           />
         </li>
         {modules.map((m, i) => (
@@ -188,7 +188,7 @@ export default function HomePage() {
             done={gates.postDone}
             icon="🏆"
             title="Posttest"
-            subtitle={gates.postDone ? 'Lihat hasilmu' : 'Terbuka setelah semua modul selesai'}
+            subtitle={gates.postDone ? 'Lihat hasilmu' : 'Terbuka setelah pretest dikumpulkan'}
           />
         </li>
       </ol>

@@ -76,7 +76,7 @@ export default function SettingsPage() {
       {demoMode && (
         <div className="card border-2 border-dashed border-amber-300">
           <Toggle
-            label="Buka semua modul & posttest (mode demo)"
+            label="Buka posttest tanpa pretest (mode demo)"
             desc="Hanya untuk uji coba/validasi ahli. Matikan saat penelitian."
             checked={unlockAll}
             onChange={setUnlockAll}

@@ -18,8 +18,8 @@ describe('tutorAccess', () => {
     expect(tutorAccess({ backendEnabled: true, profile, attempts: postRunning, unlockAll: true }).open).toBe(false);
   });
 
-  it('terkunci sebelum pretest dikumpulkan', () => {
-    expect(tutorAccess({ backendEnabled: true, profile, attempts: {} }).reason).toBe('before-pretest');
+  it('terbuka tanpa harus mengerjakan pretest dulu', () => {
+    expect(tutorAccess({ backendEnabled: true, profile, attempts: {} }).open).toBe(true);
     expect(tutorAccess({ backendEnabled: true, profile, attempts: preDone }).open).toBe(true);
   });
 });
