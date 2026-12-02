@@ -43,6 +43,7 @@ function PhaseBar({ phase }) {
           </span>
         ))}
       </p>
+      <p className="mt-1 text-[11px] text-ink/60">Tahap naik sendiri saat Kak Venn melihat kamu sudah paham. Jawab pertanyaannya, ya!</p>
     </div>
   );
 }
@@ -132,7 +133,7 @@ export default function TutorPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.tutorChat({ problem: prob.text, messages: next, hint_level: level });
+      const res = await api.tutorChat({ problem: prob.text, messages: next, hint_level: level, phase: phaseRef.current });
       setMessages([...next, { role: 'assistant', content: res.reply }]);
       if (res.phase && res.phase > phaseRef.current) {
         phaseRef.current = res.phase;

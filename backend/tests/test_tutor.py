@@ -26,13 +26,19 @@ def _body(**kw) -> dict:
 def test_split_phase():
     assert tutor.split_phase("TAHAP: 2\nCoba isi irisannya.") == ("Coba isi irisannya.", 2)
     assert tutor.split_phase("**TAHAP: 1**\nApa yang ditanyakan?") == ("Apa yang ditanyakan?", 1)
+    # Variasi penulisan model tetap terbaca
+    assert tutor.split_phase("Tahap 2:\nIsi irisannya dulu.") == ("Isi irisannya dulu.", 2)
+    assert tutor.split_phase("TAHAP 3 - Cek totalnya, ya.") == ("Cek totalnya, ya.", 3)
+    assert tutor.split_phase("**Tahap: 1**\n- Apa yang diketahui?") == ("- Apa yang diketahui?", 1)
+    assert tutor.split_phase("Tahapan pertama itu penting.") == ("Tahapan pertama itu penting.", None)
     assert tutor.split_phase("Tanpa penanda.") == ("Tanpa penanda.", None)
 
 
 def test_build_messages_memuat_aturan_soal_dan_petunjuk():
-    msgs = tutor.build_messages(PROBLEM, [{"role": "user", "content": "hai"}] * 40, hint_level=3)
+    msgs = tutor.build_messages(PROBLEM, [{"role": "user", "content": "hai"}] * 40, hint_level=3, phase=2)
     assert "JANGAN PERNAH memberikan jawaban akhir" in msgs[0]["content"]
     assert PROBLEM in msgs[1]["content"]
+    assert "TAHAP 2" in msgs[2]["content"] and "TAHAP: 3" in msgs[2]["content"]
     assert len([m for m in msgs if m["role"] == "user"]) == tutor.MAX_HISTORY
     assert "LEVEL 3" in msgs[-1]["content"]
 
@@ -48,8 +54,8 @@ def test_tutor_butuh_login_dan_kunci(monkeypatch):
 def test_tutor_membalas_dan_tidak_mengirim_nama(monkeypatch):
     sent = {}
 
-    def fake_ask(problem, messages, hint_level=0):
-        sent.update(problem=problem, messages=messages, hint_level=hint_level)
+    def fake_ask(problem, messages, hint_level=0, phase=1):
+        sent.update(problem=problem, messages=messages, hint_level=hint_level, phase=phase)
         return "Apa yang ditanyakan soal ini?", 1
 
     monkeypatch.setattr("app.routers.tutor.ask_tutor", fake_ask)
@@ -57,6 +63,7 @@ def test_tutor_membalas_dan_tidak_mengirim_nama(monkeypatch):
     assert r.status_code == 200
     assert r.json() == {"reply": "Apa yang ditanyakan soal ini?", "phase": 1}
     assert sent["hint_level"] == 2
+    assert sent["phase"] == 1  # bawaan bila klien tidak mengirim tahap
     assert "Rahasia" not in str(sent)
 
 
@@ -159,7 +166,8 @@ def test_claude_dipakai_lebih_dulu(monkeypatch):
     kw = calls[0]
     assert kw["model"] == "claude-opus-5-5" and kw["fallbacks"] == "default"
     assert "JANGAN PERNAH" in kw["system"][0]["text"] and PROBLEM in kw["system"][1]["text"]
-    assert "LEVEL 2" in kw["system"][2]["text"]
+    assert "TAHAP 1" in kw["system"][2]["text"]
+    assert "LEVEL 2" in kw["system"][3]["text"]
     assert all(m["role"] in ("user", "assistant") for m in kw["messages"])
 
 

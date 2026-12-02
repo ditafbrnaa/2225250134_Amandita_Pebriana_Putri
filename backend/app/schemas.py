@@ -39,6 +39,7 @@ class TutorIn(BaseModel):
     messages: list[TutorMessage] = Field(min_length=1, max_length=30)
     # 0 = belum minta petunjuk; 1–4 = tingkat petunjuk yang diminta siswa (makin tinggi makin spesifik)
     hint_level: int = Field(default=0, ge=0, le=4)
+    phase: int = Field(default=1, ge=1, le=3)  # tahap RMT yang sedang tampil di layar siswa
 
 
 class TutorOut(BaseModel):

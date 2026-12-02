@@ -43,7 +43,10 @@ Tahap 2 — Konten sebagai Alat Pembelajaran (menerapkan / employ):
   Bimbing siswa mengisi Diagram Venn mulai dari irisan, lalu daerah "hanya", lalu daerah luar; dan memakai konsep n(A ∪ B) = n(A) + n(B) − n(A ∩ B). Minta siswa sendiri yang menghitung.
 Tahap 3 — Praktik dan Refleksi (menafsirkan / interpret):
   Minta siswa mengecek total (jumlah semua daerah = n(S)), menafsirkan hasil sesuai konteks cerita, menjelaskan alasannya, dan memikirkan kesalahan yang mungkin terjadi.
-Pindah tahap hanya setelah siswa menunjukkan pemahaman di tahap sebelumnya.
+Pindah tahap hanya setelah siswa menunjukkan pemahaman di tahap sebelumnya, tetapi JANGAN tertahan terlalu lama:
+- Naik ke Tahap 2 begitu siswa sudah bisa menyebutkan apa yang diketahui dan apa yang ditanyakan.
+- Naik ke Tahap 3 begitu siswa sudah mendapat hasil hitungan (benar atau hampir benar).
+- Tahap tidak pernah turun. Jika siswa langsung menjawab dengan benar, boleh langsung naik.
 
 TINGKAT PETUNJUK (dipakai saat siswa menekan "Minta petunjuk"):
 - Level 1: pertanyaan pemantik umum (mis. "Apa yang ditanyakan soal ini?").
@@ -57,18 +60,33 @@ Baris pertama: "TAHAP: 1", "TAHAP: 2", atau "TAHAP: 3" sesuai tahap yang sedang 
 Baris berikutnya: isi bimbinganmu."""
 
 MAX_HISTORY = 16
-_PHASE_RE = re.compile(r"^\s*\**\s*TAHAP\s*[:：]\s*([123])\s*\**\s*\n?", re.IGNORECASE)
+# Toleran terhadap variasi penulisan model: "TAHAP: 2", "**Tahap 2**", "Tahap 2:", "TAHAP 3 -" …
+_PHASE_RE = re.compile(
+    r"^\s*[*_#]*[ \t]*TAHAP[ \t]*[:：]?[ \t]*([123])\b[ \t]*[*_]*[ \t]*[:：.\-–—]?[ \t]*[*_]*[ \t]*\r?\n?",
+    re.IGNORECASE,
+)
 
 
 class TutorUnavailable(Exception):
     """Tutor tidak bisa dipakai (belum diatur atau layanan AI gagal)."""
 
 
-def build_messages(problem: str, messages: list[dict], hint_level: int) -> list[dict]:
-    """Menyusun pesan untuk model: aturan → soal → riwayat percakapan terbaru → instruksi petunjuk."""
+def phase_instruction(phase: int) -> str:
+    """Riwayat yang dikirim balik tidak memuat penanda TAHAP, jadi model diberi tahu tahap saat ini."""
+    if phase >= 3:
+        return 'Saat ini siswa berada di TAHAP 3 (tahap terakhir). Tetap tulis "TAHAP: 3".'
+    return (
+        f'Saat ini siswa berada di TAHAP {phase}. Tulis "TAHAP: {phase + 1}" bila siswa sudah memenuhi syarat '
+        f'naik tahap; jika belum, tetap tulis "TAHAP: {phase}".'
+    )
+
+
+def build_messages(problem: str, messages: list[dict], hint_level: int, phase: int = 1) -> list[dict]:
+    """Menyusun pesan untuk model: aturan → soal → tahap saat ini → riwayat terbaru → instruksi petunjuk."""
     out: list[dict] = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "system", "content": f"SOAL YANG SEDANG DIKERJAKAN SISWA:\n{problem.strip()}"},
+        {"role": "system", "content": phase_instruction(phase)},
     ]
     out += [{"role": m["role"], "content": m["content"]} for m in messages[-MAX_HISTORY:]]
     if hint_level:
@@ -132,13 +150,14 @@ TIME_BUDGET = 50  # detik; batas fungsi Vercel 60 detik (vercel.json)
 _CLAUDE_FALLBACK_MODELS = ("claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5")
 
 
-def _ask_claude(settings, problem: str, messages: list[dict], hint_level: int, timeout: float) -> str:
+def _ask_claude(settings, problem: str, messages: list[dict], hint_level: int, phase: int, timeout: float) -> str:
     """Satu percobaan ke Claude (SDK resmi Anthropic). Melempar _Skip agar cadangan OpenRouter dicoba."""
     client = anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=timeout, max_retries=1)
     # Aturan tetap di blok pertama (di-cache, lebih hemat); soal & petunjuk berubah-ubah di blok berikutnya.
     system = [
         {"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}},
         {"type": "text", "text": f"SOAL YANG SEDANG DIKERJAKAN SISWA:\n{problem.strip()}"},
+        {"type": "text", "text": phase_instruction(phase)},
     ]
     if hint_level:
         system.append({"type": "text", "text": hint_instruction(hint_level)})
@@ -173,7 +192,7 @@ def _ask_claude(settings, problem: str, messages: list[dict], hint_level: int, t
     return text
 
 
-def ask_tutor(problem: str, messages: list[dict], hint_level: int = 0) -> tuple[str, int | None]:
+def ask_tutor(problem: str, messages: list[dict], hint_level: int = 0, phase: int = 1) -> tuple[str, int | None]:
     """Claude dipakai lebih dulu bila ANTHROPIC_API_KEY diisi; model OpenRouter (AI_API_KEY) jadi cadangan."""
     settings = get_settings()
     if not settings.anthropic_api_key and not settings.ai_api_key:
@@ -182,7 +201,7 @@ def ask_tutor(problem: str, messages: list[dict], hint_level: int = 0) -> tuple[
 
     if settings.anthropic_api_key:
         try:
-            content = _ask_claude(settings, problem, messages, hint_level, timeout=30.0)
+            content = _ask_claude(settings, problem, messages, hint_level, phase, timeout=30.0)
             reply, phase = split_phase(content)
             if reply:
                 return reply, phase
@@ -190,7 +209,7 @@ def ask_tutor(problem: str, messages: list[dict], hint_level: int = 0) -> tuple[
             pass  # Claude gagal → coba OpenRouter bila ada
 
     if settings.ai_api_key:
-        payload = build_messages(problem, messages, hint_level)
+        payload = build_messages(problem, messages, hint_level, phase)
         for model in model_list(settings.ai_model):
             remaining = deadline - time.monotonic()
             if remaining < 3:

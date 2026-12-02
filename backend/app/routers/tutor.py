@@ -22,7 +22,7 @@ def chat(body: TutorIn, db: Session = Depends(get_db), student: Student = Depend
     if body.messages[-1].role != "user":
         raise HTTPException(422, "Pesan terakhir harus dari siswa.")
     try:
-        reply, phase = ask_tutor(body.problem, [m.model_dump() for m in body.messages], body.hint_level)
+        reply, phase = ask_tutor(body.problem, [m.model_dump() for m in body.messages], body.hint_level, body.phase)
     except TutorUnavailable as e:
         raise HTTPException(503, str(e)) from e
     return TutorOut(reply=reply, phase=phase)
