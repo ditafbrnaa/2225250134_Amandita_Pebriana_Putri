@@ -67,13 +67,18 @@ def test_tutor_membalas_dan_tidak_mengirim_nama(monkeypatch):
     assert "Rahasia" not in str(sent)
 
 
-def test_tutor_ditolak_saat_tes_berlangsung(monkeypatch):
+def test_tutor_ditolak_saat_pretest_belum_dikumpulkan(monkeypatch):
     monkeypatch.setattr("app.routers.tutor.ask_tutor", lambda *a, **k: ("x", 1))
     h = _student("Sedang Ujian")
     aid = "22222222-2222-4222-8222-222222222222"
     client.put(f"{API}/attempts/{aid}", json={"type": "pre", "answers": {}, "scratch": {}}, headers=h)
     assert client.post(f"{API}/tutor/chat", json=_body(), headers=h).status_code == 423
     client.post(f"{API}/attempts/{aid}/submit", headers=h)
+    assert client.post(f"{API}/tutor/chat", json=_body(), headers=h).status_code == 200
+    # Posttest yang belum dikumpulkan tidak mengunci tutor
+    post = "22222222-2222-4222-8222-333333333333"
+    r = client.put(f"{API}/attempts/{post}", json={"type": "post", "answers": {}, "scratch": {}}, headers=h)
+    assert r.status_code == 200
     assert client.post(f"{API}/tutor/chat", json=_body(), headers=h).status_code == 200
 
 

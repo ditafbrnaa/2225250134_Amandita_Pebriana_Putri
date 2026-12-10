@@ -13,11 +13,10 @@ router = APIRouter(tags=["tutor"])
 
 @router.post("/tutor/chat", response_model=TutorOut)
 def chat(body: TutorIn, db: Session = Depends(get_db), student: Student = Depends(current_student)) -> TutorOut:
-    """Satu giliran percakapan dengan tutor AI. Ditolak selama siswa mengerjakan pretest/posttest."""
-    in_exam = db.scalar(
-        select(Attempt.id).where(Attempt.student_id == student.id, Attempt.status == "in_progress").limit(1)
-    )
-    if in_exam:
+    """Satu giliran percakapan dengan tutor AI. Ditolak selama pretest siswa belum dikumpulkan."""
+    # Posttest tidak dicek di sini: aplikasi mematikan tutor selama halaman tes terbuka (tutorGuard.js).
+    pre = db.scalars(select(Attempt.status).where(Attempt.student_id == student.id, Attempt.type == "pre")).all()
+    if pre and "submitted" not in pre:
         raise HTTPException(423, "Tutor dimatikan selama kamu mengerjakan tes. Selesaikan tesnya dulu, ya.")
     if body.messages[-1].role != "user":
         raise HTTPException(422, "Pesan terakhir harus dari siswa.")

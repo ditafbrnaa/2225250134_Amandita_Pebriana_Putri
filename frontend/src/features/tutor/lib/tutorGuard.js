@@ -11,12 +11,13 @@ export const RMT_PHASES = [
 
 /**
  * @returns {{ open: boolean, reason?: 'no-backend'|'no-login'|'exam' }}
- * Tutor bebas dipakai kapan saja (tidak perlu pretest dulu), kecuali selama tes berlangsung.
+ * Tutor mati saat halaman tes terbuka (pretest/posttest) dan selama pretest belum dikumpulkan.
+ * Posttest yang ditinggal (belum dikumpulkan) tidak mengunci tutor, sesuai keputusan peneliti.
  */
 export function tutorAccess({ backendEnabled, profile, attempts = {}, examActive = false }) {
   if (!backendEnabled) return { open: false, reason: 'no-backend' };
   if (!profile?.token) return { open: false, reason: 'no-login' };
-  const testRunning = examActive || Object.values(attempts).some((a) => a?.status === 'in_progress');
+  const testRunning = examActive || attempts.pre?.status === 'in_progress';
   if (testRunning) return { open: false, reason: 'exam' };
   return { open: true };
 }

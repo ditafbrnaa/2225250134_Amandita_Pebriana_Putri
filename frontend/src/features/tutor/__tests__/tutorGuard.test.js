@@ -12,10 +12,14 @@ describe('tutorAccess', () => {
 
   it('terkunci selama tes berlangsung', () => {
     expect(tutorAccess({ backendEnabled: true, profile, attempts: preDone, examActive: true }).reason).toBe('exam');
+    const preRunning = { pre: { status: 'in_progress' } };
+    expect(tutorAccess({ backendEnabled: true, profile, attempts: preRunning }).reason).toBe('exam');
+  });
+
+  it('posttest yang belum dikumpulkan hanya mengunci saat halaman tesnya terbuka', () => {
     const postRunning = { ...preDone, post: { status: 'in_progress' } };
-    expect(tutorAccess({ backendEnabled: true, profile, attempts: postRunning }).reason).toBe('exam');
-    // unlockAll (demo) tidak boleh membuka tutor saat ujian
-    expect(tutorAccess({ backendEnabled: true, profile, attempts: postRunning, unlockAll: true }).open).toBe(false);
+    expect(tutorAccess({ backendEnabled: true, profile, attempts: postRunning }).open).toBe(true);
+    expect(tutorAccess({ backendEnabled: true, profile, attempts: postRunning, examActive: true }).reason).toBe('exam');
   });
 
   it('terbuka tanpa harus mengerjakan pretest dulu', () => {
